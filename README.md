@@ -73,7 +73,7 @@ npm install && npm run dev      # http://127.0.0.1:5177
 ## 发布物
 
 ```bash
-scripts/release.sh v8.8.6      # linux amd64/arm64 + checksums + SBOM
+scripts/release.sh v8.9.0      # linux amd64/arm64 + checksums + SBOM
 ```
 
 GHCR 镜像：`ghcr.io/yi-nology/argus`（引擎）· `ghcr.io/yi-nology/argus-frontend`（工作台）· Release 二进制见 [Releases](https://github.com/yi-nology/argus/releases)。

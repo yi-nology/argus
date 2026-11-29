@@ -13,7 +13,7 @@
 
 services:
   argus:
-    image: ghcr.io/yi-nology/argus:v8.8.6
+    image: ghcr.io/yi-nology/argus:v8.9.0
     build:
       # 从源码构建（可选）：argus-service 与本仓同级 checkout（与 scripts/release.sh
       # 的 ARGUS_SERVICE_DIR 约定一致，路径可用该环境变量覆盖）。缺省直接拉 GHCR
@@ -71,7 +71,7 @@ services:
   # OCR 二进制沿用 Dockerfile.local 的宿主预编译形态：
   #   scripts/install-ocr.sh（pin 版本 + checksum）→ ./bin/ocr-amd64
   ocrshim:
-    image: ghcr.io/yi-nology/argus:v8.8.6   # 同一镜像单二进制（/app/argus；argv0 兼容 symlink 保留）
+    image: ghcr.io/yi-nology/argus:v8.9.0   # 同一镜像单二进制（/app/argus；argv0 兼容 symlink 保留）
     container_name: ocrshim
     restart: unless-stopped
     mem_limit: 512m
