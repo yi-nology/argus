@@ -10,7 +10,7 @@
 |---|---|
 | **argus**（本仓） | **工程交付中心**：docker-compose · Helm Chart · 裸 K8s · 发布二进制 · 工程规范 · 产品站点 |
 | [argus-service](https://github.com/yi-nology/argus-service) | Go 审查引擎 + 受控变更 API（R1–R5 / 插件 / 审批票 / 合并门 / 多用户） |
-| [argus-frontend](https://github.com/yi-nology/argus-frontend) | TypeScript + Ant Design 6 + **Ant Design X** 审查工作台 |
+| [argus-frontend](https://github.com/yi-nology/argus-frontend) | TypeScript + Umi 4 + Ant Design 6 + **Ant Design X** 审查工作台 |
 
 ## 它如何工作
 
@@ -45,7 +45,8 @@ R1 需求解析 → R2 变更理解 → R3 完成度判定 → R4 多专家并�
 git clone https://github.com/yi-nology/argus.git && cd argus/deploy/docker-compose
 cp .env.example .env && chmod 600 .env   # 填 ARGUS_APITOKEN + 平台 token + OPENAI_*
 docker compose up -d
-curl http://127.0.0.1:8899/healthz
+curl http://127.0.0.1:8899/healthz        # API
+open http://127.0.0.1:8080                # 工作台（frontend 容器）
 ```
 
 ### Helm（K8s HA）
@@ -72,10 +73,10 @@ npm install && npm run dev      # http://127.0.0.1:5177
 ## 发布物
 
 ```bash
-scripts/release.sh v8.2.0      # linux amd64/arm64 + checksums + SBOM
+scripts/release.sh v8.8.6      # linux amd64/arm64 + checksums + SBOM
 ```
 
-GHCR 镜像：`ghcr.io/yi-nology/argus` · Release 二进制见 [Releases](https://github.com/yi-nology/argus/releases)。
+GHCR 镜像：`ghcr.io/yi-nology/argus`（引擎）· `ghcr.io/yi-nology/argus-frontend`（工作台）· Release 二进制见 [Releases](https://github.com/yi-nology/argus/releases)。
 
 ## 部署物索引（本仓）
 

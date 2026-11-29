@@ -3,21 +3,26 @@
 # 用法：
 #   1) cp .env.example .env  并填入真实凭证（至少 ARGUS_APITOKEN + 一个平台 token）
 #   2) docker compose up -d
-#   3) curl http://127.0.0.1:8899/healthz
+#   3) curl http://127.0.0.1:8899/healthz   ·   工作台 http://127.0.0.1:8080
 #
 # 说明：
 #   - SQLite 落在 ./data 卷；插件配置 ./plugins.yaml 可改（改完 docker compose restart）
 #   - 平台→本机 webhook 不可达（NAT/VPN）时，启用 .env 里的 ARGUS_POLL_* 轮询兜底
 #   - 单实例约束：SQLite 模式禁止 scale > 1
+#   - 镜像缺省拉 GHCR；从源码构建见 argus 服务的 build 段注释
 
 services:
   argus:
-    image: argus:v3.9.1
+    image: ghcr.io/yi-nology/argus:v8.8.6
     build:
-      context: ../..
+      # 从源码构建（可选）：argus-service 与本仓同级 checkout（与 scripts/release.sh
+      # 的 ARGUS_SERVICE_DIR 约定一致，路径可用该环境变量覆盖）。缺省直接拉 GHCR
+      # 镜像，`docker compose up` 开箱即用；`docker compose build` 才走本地构建。
+      # 私有依赖 ekit 走 SSH 直拉（需本机 ssh-agent 已加载 forgejo key）。
+      context: ${ARGUS_SERVICE_DIR:-../../../argus-service}
       dockerfile: Dockerfile
       ssh:
-        - default   # 私有依赖 ekit 走 SSH 直拉（需本机 ssh-agent 已加载 forgejo key）
+        - default
     container_name: argus
     restart: unless-stopped
     # 资源限制（与 k8s 04-deployment.yaml 对齐；防任务泄漏 OOM 拖垮宿主）
@@ -66,7 +71,7 @@ services:
   # OCR 二进制沿用 Dockerfile.local 的宿主预编译形态：
   #   scripts/install-ocr.sh（pin 版本 + checksum）→ ./bin/ocr-amd64
   ocrshim:
-    image: argus:v3.9.1                 # 同一镜像单二进制（/app/argus；argv0 兼容 symlink 保留）
+    image: ghcr.io/yi-nology/argus:v8.8.6   # 同一镜像单二进制（/app/argus；argv0 兼容 symlink 保留）
     container_name: ocrshim
     restart: unless-stopped
     mem_limit: 512m
@@ -104,3 +109,23 @@ services:
       options:
         max-size: "50m"
         max-file: "5"
+
+  # ---- frontend：审查工作台（静态 SPA + 同源 /api 反代）----
+  # 镜像内 nginx.conf 的反代目标是 http://argus:8899 —— 正是本 compose 的服务名，
+  # 同网络内直连，无需额外配置。宿主端口冲突时在 .env 里设 ARGUS_WEB_PORT。
+  frontend:
+    image: ghcr.io/yi-nology/argus-frontend:latest
+    container_name: argus-frontend
+    restart: unless-stopped
+    mem_limit: 128m
+    cpus: 0.5
+    ports:
+      - "${ARGUS_WEB_PORT:-8080}:80"
+    depends_on:
+      argus:
+        condition: service_healthy
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

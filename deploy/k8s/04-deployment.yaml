@@ -41,7 +41,7 @@ spec:
         fsGroup: 1000
       containers:
         - name: argus
-          image: argus:v5.2.0-rpi        # 内网构建（make docker + ctr import 到各节点）
+          image: argus:v8.8.6         # 内网构建（make docker + ctr import 到各节点；后缀可加 -rpi 等区分架构）
           imagePullPolicy: IfNotPresent
           ports:
             - name: http

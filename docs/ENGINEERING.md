@@ -10,7 +10,7 @@
 |---|---|---|
 | **argus**（本仓） | 工程交付：部署、发布、文档站、规范 | Shell / YAML / 静态站 |
 | argus-service | 审查引擎 + 受控变更 API | Go 1.27 · Hertz · GORM |
-| argus-frontend | 审查工作台 UI | TS · React 19 · antd 6 · Ant Design X |
+| argus-frontend | 审查工作台 UI | TS · React 19 · Umi 4 · antd 6 · Ant Design X |
 
 ## 工程原则
 

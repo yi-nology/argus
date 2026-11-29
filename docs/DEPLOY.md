@@ -1,16 +1,16 @@
 # Argus 部署指引
 
 三种形态：**docker-compose**（单机）· **Helm Chart**（K8s HA）· **裸 K8s 清单**。
-版本以 `helm/argus/Chart.yaml` 的 `appVersion` 为准（当前 v8.2.0）。
+版本以 `helm/argus/Chart.yaml` 的 `appVersion` 为准（当前 v8.8.6）。
 
 ## 0. 发布二进制 / 镜像
 
 ```bash
 # 二进制（linux amd64 + arm64 + checksums + SBOM）
-scripts/release.sh v8.2.0
+scripts/release.sh v8.8.6
 
 # 镜像（在 argus-service 仓构建）
-cd ../argus-service && docker build -t argus:v8.2.0 .
+cd ../argus-service && docker build -t argus:v8.8.6 .
 ```
 
 GHCR：`ghcr.io/yi-nology/argus`（CI tag 推送）。
@@ -26,7 +26,9 @@ curl http://127.0.0.1:8899/readyz
 ```
 
 - SQLite 落 `./data`（单实例禁止 scale > 1）；多副本请用 PG + Helm。
-- 前端：`argus-frontend` `npm run dev`，`/api` 代理 8899。
+- 工作台：compose 内置 `frontend` 容器（`ghcr.io/yi-nology/argus-frontend`，nginx 同源反代
+  `/api` → `argus:8899`），打开 `http://127.0.0.1:8080`（端口 `ARGUS_WEB_PORT`）。
+  单独起服用 `argus-frontend` `npm run dev`（`/api` 代理 8899）。
 - 首管登录：`.env` 设 `ARGUS_BOOTSTRAP_ADMIN_USER/PASS`。
 
 ## 2. Helm Chart（生产 HA）
