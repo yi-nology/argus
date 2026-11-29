@@ -52,6 +52,14 @@
     <figcaption>执行期进度 —— R1–R5 阶段原地更新</figcaption></figure>
 </div>
 
+<h2>集成输出</h2>
+<p class="section-sub">回帖之外的机器可读出口——订阅、模板、契约三面。</p>
+<div class="steps">
+  <div class="step"><h3>出站 webhook</h3><p>订阅 task.done / task.failed / finding.created / approval.pending 四类事件，HMAC-SHA256 签名、1m→6h 退避重投、死信与人工重投。stale 轮与 dryRun 零出站。</p></div>
+  <div class="step"><h3>报告模板</h3><p>standard（清单式，缺省）/ analyst（分析型：声明对照表→风险链→坏味→测试缺口）/ minimal（结论+高危极简）。按仓配置，标题随任务类型自适应。</p></div>
+  <div class="step"><h3>OpenAPI 契约</h3><p><code>scripts/openapi-gen</code> 从 IDL 生成 <code>docs/api/openapi.yaml</code>（53 路径 / 58 操作），漂移进 CI 门禁——生成物与实现不允许各说各话。</p></div>
+</div>
+
   </main>
   <footer>
     <div class="footer-inner">

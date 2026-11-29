@@ -90,8 +90,9 @@ scripts/preflight.sh --live
 |---|---|
 | `ARGUS_APITOKEN` / `ARGUS_API_TOKENS` | API 鉴权（fail-closed） |
 | `ARGUS_GITHUB_TOKEN` 等 | 平台凭据 |
-| `OPENAI_*` | LLM |
+| `OPENAI_*` | LLM（OpenAI 兼容）；`OPENAI_MAX_TOKENS=-1` = 不下发 max_tokens（推理型模型必配，否则思考截断空转）；`OPENAI_FALLBACK_*` 可配降级链 |
 | `ARGUS_LLM_EGRESS_CONSENT` | 出站同意（deny/require/yes） |
+| `ARGUS_BOT_USERNAME` | 评论指令提及名（缺省 `argus-bot`；`@名字 ask/review/…` 触发） |
 | `ARGUS_FIX_PUSH` | `1`/`direct`/`confirm` |
 | `ARGUS_POLL_REPOS` | webhook 不可达轮询兜底 |
 

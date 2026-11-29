@@ -29,6 +29,16 @@ R1 需求解析 → R2 变更理解 → R3 完成度判定 → R4 多专家并�
         └─ 合并资格门（七条 fail-closed）→ preview → confirm
 ```
 
+## 能力面速览
+
+| 面 | 能力 |
+|---|---|
+| 审查深度 | effort 分档（low ×0.5 / standard / strict ×2 + best-of-N 采样 2 次 / adaptive 按体量自选）——按仓设置，裁决口径不随档变 |
+| 增量与评测 | 同 PR 复审只看本轮改动（open / stale 指纹对齐，只判复现不判修复）；dryRun 评测模式分析照跑、零外部副作用 |
+| 评论指令面 | PR 评论 `@argus ask / review / recheck fp: / suppress fp: / restore fp: / fix fp: / describe / changelog / status / help` 直接驱动 |
+| 集成输出 | 出站 webhook（task.done/failed · finding.created · approval.pending，HMAC 签名 + 退避 + 死信）；报告模板 standard/analyst/minimal；OpenAPI 53 路径 + 漂移门禁 |
+| 平台注解 | 审查结论 → check run + annotations（GitHub）/ commit status / 只回帖三级降级 |
+
 ## 核心边界（如实声明）
 
 - **合并与推送全部受控**：preview → confirm，绑定 `expected_remote_head`，超时进 `uncertain` 读回对账。

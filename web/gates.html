@@ -69,6 +69,21 @@
   </div>
 </div>
 
+<h2>评论指令面</h2>
+<p class="section-sub">在 PR 评论里 <code>@argus &lt;指令&gt;</code> 直接驱动——不进控制台也能发起审查、追问、治理意见、触发写作。提及名随 <code>ARGUS_BOT_USERNAME</code> 配置（缺省 <code>argus-bot</code>）。</p>
+<table class="doc">
+  <tr><th>指令</th><th>作用</th><th>形态</th></tr>
+  <tr><td class="mono">ask &lt;问题&gt;</td><td>以最近一次审查报告为锚回答问题</td><td>轻量问答，不建任务</td></tr>
+  <tr><td class="mono">review [补充]</td><td>发起/重发审查（补充说明进提示词）</td><td>建审查任务</td></tr>
+  <tr><td class="mono">recheck fp:短码 [补充]</td><td>对单条意见追问"是不是误报"</td><td>轻量复核</td></tr>
+  <tr><td class="mono">suppress fp:短码</td><td>抑制误报指纹（后续轮次自动剔除）</td><td>治理，可撤销</td></tr>
+  <tr><td class="mono">restore fp:短码</td><td>恢复被抑制意见（误杀可反悔）</td><td>治理反向</td></tr>
+  <tr><td class="mono">fix fp:短码</td><td>对高危意见发起受控修复（须已批准）</td><td>受控写</td></tr>
+  <tr><td class="mono">describe / changelog</td><td>PR 描述生成 / changelog 条目</td><td>写作面</td></tr>
+  <tr><td class="mono">status / help</td><td>任务状态 / 指令帮助</td><td>轻量回复</td></tr>
+</table>
+<p class="section-sub">歧义文本（不带指令）走意图分类：分类不了回落问答——宁可多答，不因路由故障丢响应。回复有仓级节流（<code>comment_throttle_minutes</code>）：窗口内新报告更新既有评论而非刷屏。</p>
+
 <blockquote>
   三类远端写全部维护者逐次确认。无任何未经确认的自动写路径——这是 Argus 与"自动改码 bot"的分界线。
 </blockquote>

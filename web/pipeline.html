@@ -78,6 +78,15 @@
   </div>
 </div>
 
+<h2>审查深度与评测</h2>
+<p class="section-sub">深度是钱与时间的档位，不是裁决规则的松紧——四档裁决口径逐字不变。</p>
+<div class="steps">
+  <div class="step"><h3>effort 分档</h3><p>low = 快速粗筛（预算 ×0.5，不采样）· standard = 缺省 · strict = 高危路径深度（预算 ×2 + best-of-N 采样 2 次）· adaptive = 按改动体量自选。按仓设置，运行中任务不受影响。</p></div>
+  <div class="step"><h3>best-of-N 同质采样</h3><p>同一提示采样 N 次，指纹复现计数（2/3）抬升置信度——采样只影响"复现即升严重度"，不新增意见。</p></div>
+  <div class="step"><h3>增量重审</h3><p>同 PR 复审只重看本轮改动；历史意见按指纹对齐为 open / stale（"本轮未复现，待人工确认"）——只判复现不判修复，未复现可能是改动已不在 diff 范围。</p></div>
+  <div class="step"><h3>dryRun 评测</h3><p>分析照跑、结果照存（findings / 报告 / 指标不受影响），不回帖、不发 check、不建任何外部副作用——"先看结论再决定要不要发"的安全形态。</p></div>
+</div>
+
   </main>
   <footer>
     <div class="footer-inner">
