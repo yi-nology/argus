@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>工作台 · Argus</title>
-  <meta name="description" content="TypeScript + Ant Design X 审查工作台界面" />
+  <meta name="description" content="Argus 审查工作台使用指南：登录、总览、任务、意见治理、审查问答与权限分离" />
   <link rel="stylesheet" href="assets/site.css" />
 </head>
 <body>
@@ -29,43 +29,57 @@
 
 <div class="page-head">
   <div class="eyebrow">Workbench</div>
-  <h1>界面：把复杂度摊在台面上</h1>
-  <p class="lead">TypeScript + Ant Design 6 + Ant Design X。任务态势、审批票、合并向导、受控推送、AI 问答——所有写操作都在界面上走 preview → confirm。</p>
+  <h1>界面使用指南</h1>
+  <p class="lead">明亮企业风的审查工作台：任务态势、意见治理、合并向导、受控推送、AI 问答——所有写操作都在界面上走 preview → confirm。真二进制起服 + 真实登录会话抓拍，服务端投影权限，前端只做提示。</p>
 </div>
 
-<h2>界面实拍</h2>
-<div class="grid g2">
-  <figure class="shot"><img src="assets/ui/dashboard.png" alt="总览态势" loading="lazy" />
-    <figcaption>总览态势 —— 30 天裁决分布与最近任务</figcaption></figure>
-  <figure class="shot"><img src="assets/ui/task-detail.png" alt="任务详情" loading="lazy" />
-    <figcaption>任务详情 —— 裁决 / head / 审查报告</figcaption></figure>
-  <figure class="shot"><img src="assets/ui/merges.png" alt="合并资格门" loading="lazy" />
-    <figcaption>合并资格门 —— 七条判定与 preview → confirm 向导</figcaption></figure>
-  <figure class="shot"><img src="assets/ui/assistant.png" alt="Argus 助手" loading="lazy" />
-    <figcaption>Argus 助手 —— Ant Design X 问答面</figcaption></figure>
-</div>
-
-<h2>权限分离：界面即证据</h2>
-<p class="section-sub">真二进制起服 + 真实登录会话抓拍。服务端投影，前端只做提示。</p>
-<div class="grid g2">
-  <figure class="shot"><img src="assets/real/me-maintainer.png" alt="maintainer 权限" loading="lazy" />
-    <figcaption>maintainer —— 裁定 ✓ · 管理 ✗（侧栏无"邀请成员"）</figcaption></figure>
-  <figure class="shot"><img src="assets/real/me-admin.png" alt="admin 权限" loading="lazy" />
-    <figcaption>admin —— 裁定 ✗ · 管理 ✓（平台管理≠业务裁定）</figcaption></figure>
-</div>
-
-<h2>技术栈</h2>
-<div class="grid g4">
-  <div class="card"><h3>TypeScript 5.9</h3><p>strict 模式</p></div>
-  <div class="card"><h3>Umi 4</h3><p>React 19 · 路由级代码分割</p></div>
-  <div class="card"><h3>Ant Design 6</h3><p>token 单源 · 明亮企业风</p></div>
-  <div class="card"><h3>Ant Design X</h3><p>Bubble / Sender / ThoughtChain</p></div>
-</div>
-
+<h2>快速上手</h2>
+<p class="section-sub">本地起前端（Umi 4 dev server），/api 代理到 argus-service :8899；docker-compose 部署自带工作台容器。</p>
 <pre><code>git clone https://github.com/yi-nology/argus-frontend.git
 cd argus-frontend &amp;&amp; npm install &amp;&amp; npm run dev
 # http://127.0.0.1:5177 · /api 代理到 argus-service :8899
 # docker-compose 部署自带工作台容器：http://127.0.0.1:8080</code></pre>
+
+<h2>登录</h2>
+<div class="grid g2">
+  <figure class="shot"><img src="assets/ui/login.png" alt="登录" loading="lazy" />
+    <figcaption>登录 —— 账号密码登录，或使用邀请链接注册新成员</figcaption></figure>
+  <figure class="shot"><img src="assets/ui/dashboard.png" alt="总览" loading="lazy" />
+    <figcaption>总览 —— 近 30 天裁决分布、回复控制与最近任务</figcaption></figure>
+</div>
+
+<h2>审查任务</h2>
+<div class="grid g2">
+  <figure class="shot"><img src="assets/ui/tasks.png" alt="任务列表" loading="lazy" />
+    <figcaption>任务列表 —— 状态、裁决、head 与深度筛选</figcaption></figure>
+  <figure class="shot"><img src="assets/ui/task-detail.png" alt="任务详情" loading="lazy" />
+    <figcaption>任务详情 —— R1→R5 执行阶段、裁决 / head / 审查报告与快捷入口</figcaption></figure>
+</div>
+
+<h2>意见治理</h2>
+<div class="grid g2">
+  <figure class="shot"><img src="assets/ui/findings.png" alt="意见治理" loading="lazy" />
+    <figcaption>意见治理 —— 跨 PR 指纹账本：严重度分布、高频噪声文件、抑制 / 恢复（rejected 模式不再参与降噪）</figcaption></figure>
+  <figure class="shot"><img src="assets/ui/assistant.png" alt="审查问答" loading="lazy" />
+    <figcaption>审查问答 —— 以 PR 报告为锚的 AI 问答，常用问题一键发起</figcaption></figure>
+</div>
+
+<h2>权限分离：界面即证据</h2>
+<p class="section-sub">真二进制起服 + 真实登录会话抓拍。权限由服务端按角色投影，平台管理与业务裁定分离——admin 不裁定，maintainer 不管理。</p>
+<div class="grid g2">
+  <figure class="shot"><img src="assets/real/me-maintainer.png" alt="maintainer 权限" loading="lazy" />
+    <figcaption>maintainer —— 裁定 ✓ · 管理 ✗（侧栏无「邀请成员」，read_audit / manage_membership / manage_instance 未授予）</figcaption></figure>
+  <figure class="shot"><img src="assets/real/me-admin.png" alt="admin 权限" loading="lazy" />
+    <figcaption>admin —— 裁定 ✗ · 管理 ✓（平台管理≠业务裁定，decide_review / apply_fix / merge_pr 未授予）</figcaption></figure>
+</div>
+
+<h2>技术栈</h2>
+<div class="grid g4">
+  <div class="card"><h3>TypeScript 5.9</h3><p>strict 模式 · 五道 CI 门禁</p></div>
+  <div class="card"><h3>Umi 4</h3><p>React 19 · 路由级代码分割</p></div>
+  <div class="card"><h3>Ant Design 6</h3><p>token 单源 · 明亮企业风 · 暗色随系统</p></div>
+  <div class="card"><h3>Ant Design X</h3><p>Bubble / Sender / ThoughtChain</p></div>
+</div>
 
   </main>
   <footer>
