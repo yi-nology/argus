@@ -47,7 +47,7 @@ helm install argus argus -n argus --create-namespace</code></pre>
 <p style="color:var(--text-2);font-size:13.5px">缺省拓扑：双副本 RollingUpdate（maxUnavailable=0）· PostgreSQL + PVC · Migration Job 先行 · 备份 Cron + 恢复演练 Job。</p>
 
 <h2>发布二进制</h2>
-<pre><code>scripts/release.sh v8.9.0
+<pre><code>scripts/release.sh v8.10.0
 # → argus_linux_amd64 / argus_linux_arm64 + checksums.txt + sbom.json</code></pre>
 <p style="color:var(--text-2);font-size:13.5px">GHCR 镜像 <code>ghcr.io/yi-nology/argus</code> · <a href="https://github.com/yi-nology/argus/releases">Releases</a> 下载校验。</p>
 
