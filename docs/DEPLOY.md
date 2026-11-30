@@ -1,16 +1,16 @@
 # Argus 部署指引
 
 三种形态：**docker-compose**（单机）· **Helm Chart**（K8s HA）· **裸 K8s 清单**。
-版本以 `helm/argus/Chart.yaml` 的 `appVersion` 为准（当前 v8.11.0）。
+版本以 `helm/argus/Chart.yaml` 的 `appVersion` 为准（当前 v8.12.0）。
 
 ## 0. 发布二进制 / 镜像
 
 ```bash
 # 二进制（linux amd64 + arm64 + checksums + SBOM）
-scripts/release.sh v8.11.0
+scripts/release.sh v8.12.0
 
 # 镜像（在 argus-service 仓构建）
-cd ../argus-service && docker build -t argus:v8.11.0 .
+cd ../argus-service && docker build -t argus:v8.12.0 .
 ```
 
 GHCR：`ghcr.io/yi-nology/argus`（CI tag 推送）。
@@ -69,6 +69,23 @@ kubectl apply -f 04-deployment.yaml
 kubectl apply -f 06-service.yaml
 # 可选：07-ingress.yaml.example / 08-ocrshim-sidecar.yaml.example
 ```
+
+**SQLite 数据卷的节点亲和纪律**（轻量形态血泪教训）：单副本 SQLite 的数据卷
+落在**节点本地**——用 `hostPath` 时 pod 被重排到别的节点 = 换一个空库（用户/
+任务/计量全「消失」，实测踩过）。两条正路任选：
+
+1. **PVC + nodeSelector 钉住**（本清单 `03-pvc.yaml` 形态 + 下方补丁）：
+   ```bash
+   kubectl -n argus patch deploy argus --type='json' \
+     -p='[{"op":"add","path":"/spec/template/spec/nodeSelector",
+           "value":{"kubernetes.io/hostname":"<数据所在节点>"}}]'
+   ```
+   local-path PV 本质仍是节点亲和——钉节点是显式化它的必要步骤。
+2. **hostPath 自建**：必须显式 `nodeSelector`（同上），且把数据备份进运维例行
+   （节点损坏 = 数据损坏）。
+
+无状态副本（frontend/nginx）不适用本纪律；多副本 PostgreSQL 形态见
+`deploy/k8s/README-scaling.md`（网络库 + 共享卷，天然跨节点）。
 
 ## 4. 部署后自检
 
