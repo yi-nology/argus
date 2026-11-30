@@ -15,4 +15,4 @@ resources:
 
 images:
   - name: argus
-    newTag: v8.10.0          # 推 Harbor 后改为 harbor.example.com/enjoydream/argus:v8.10.0
+    newTag: v8.10.2          # 推 Harbor 后改为 harbor.example.com/enjoydream/argus:v8.10.2

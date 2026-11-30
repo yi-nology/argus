@@ -6,8 +6,8 @@ type: application
 # argus-service（scripts/sync-version.sh 一处派生 + CI check-version-consistency.sh
 # 门禁对账）；本仓是交付副本，发版时随其同步——历史教训是两处脱节后 Chart 滞留
 # 旧版本号，部署拉错镜像。
-version: 8.10.0
-appVersion: "v8.10.0"
+version: 8.10.2
+appVersion: "v8.10.2"
 kubeVersion: ">=1.26.0"
 annotations:
   argus.yi-nology/spec: "docs/ops/deploy-production.md"
