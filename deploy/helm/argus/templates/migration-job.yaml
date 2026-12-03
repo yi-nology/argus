@@ -1,8 +1,4 @@
 {{- if .Values.migrationJob.enabled }}
-{{/* 升级先行 Migration Job（helm hook：新副本滚动前完成迁移）。
-     语义联动 v6.7.0：迁移租约串行 + fail-closed——Job 与滚动副本不会并发 DDL；
-     副本侧 Open 只校验不回写（回写迁移在 Job 内先行动完成）。
-     缺省 command 是 fail-closed 占位（见 values.migrationJob.command 注释）。*/}}
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -13,7 +9,7 @@ metadata:
   annotations:
     helm.sh/hook: pre-install,pre-upgrade
     helm.sh/hook-weight: "-5"
-    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+    helm.sh/hook-delete-policy: before-hook-creation
 spec:
   backoffLimit: {{ .Values.migrationJob.backoffLimit }}
   ttlSecondsAfterFinished: {{ .Values.migrationJob.ttlSecondsAfterFinished }}
@@ -23,12 +19,24 @@ spec:
         {{- include "argus.selectorLabels" . | nindent 8 }}
     spec:
       restartPolicy: Never
+      {{- with .Values.podSecurityContext }}
+      securityContext:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
       {{- with .Values.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}
       {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
       containers:
       - name: migrate
+        {{- with .Values.securityContext }}
+        securityContext:
+          {{- toYaml . | nindent 10 }}
+        {{- end }}
         image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
         imagePullPolicy: {{ .Values.image.pullPolicy }}
         command:
@@ -37,10 +45,14 @@ spec:
         - secretRef:
             name: {{ .Values.existingSecret }}
         env:
-        {{- /* #29 接入点已落地（v7.0）：ARGUS_MIGRATE_MODE=job 迁移完成即退出；
-             副本侧配 verify 只校验不迁移。语义见 docs/ops/deploy-production.md。 */}}
         - name: ARGUS_MIGRATE_MODE
           value: "job"
+        {{- range $k, $v := .Values.config }}
+        {{- if ne $k "ARGUS_MIGRATE_MODE" }}
+        - name: {{ $k }}
+          value: {{ $v | quote }}
+        {{- end }}
+        {{- end }}
         resources:
           {{- toYaml .Values.migrationJob.resources | nindent 10 }}
 {{- end }}

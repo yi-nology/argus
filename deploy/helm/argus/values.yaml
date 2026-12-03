@@ -10,14 +10,34 @@ image:
 nameOverride: ""
 fullnameOverride: ""
 
-# ---- HA 拓扑 ----
-replicaCount: 2
+# ---- 副本与升级拓扑 ----
+# 默认单副本以兼容任意多节点集群的 ReadWriteOnce PVC；
+# 多副本 HA 请切换至 ReadWriteMany 存储类（或外部对象/无共享卷形态）后再将 replicaCount 调至 >=2。
+replicaCount: 1
 updateStrategy:
   type: RollingUpdate
   rollingUpdate:
     maxUnavailable: 0   # 滚动升级容量不掉底（配合 maxSurge=1）
     maxSurge: 1
 terminationGracePeriodSeconds: 120   # 覆盖 worker 两阶段排水（60s grace + 硬取消）
+
+# ---- Pod 与容器安全基线（对齐 K8s PodSecurity Restricted 建议）----
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  fsGroup: 1000
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop: ["ALL"]
+
+podAnnotations:
+  prometheus.io/scrape: "true"
+  prometheus.io/port: "8899"
+  prometheus.io/path: "/metrics"
 
 # ---- 资源配额（k8s43 在役值为锚；新集群按负载调整）----
 resources:
@@ -45,9 +65,10 @@ probes:
 
 # ---- 存储 ----
 persistence:
-  existingClaim: ""        # 在役集群填既有 PVC（argus-data）；空 = 新建
+  existingClaim: ""        # 复用既有 PVC 时填写；空 = 自动创建
+  accessMode: ReadWriteOnce # 多副本共享时请设为 ReadWriteMany 并配支持 RWX 的 storageClass
   size: 20Gi
-  storageClass: ""         # local-path 等；空 = 集群缺省
+  storageClass: ""         # 空 = 使用集群默认 StorageClass
 workDiskSize: 8Gi          # per-pod emptyDir（workcopy 瞬态，k8s43 形态）
 
 # ---- 配置注入 ----
@@ -79,9 +100,9 @@ migrationJob:
     requests: { cpu: 250m, memory: 256Mi }
     limits: { cpu: "1", memory: 1Gi }
 
-# ---- pg 定时备份（对齐 deploy/k8s43/80-pg-backup.yaml 在役形态）----
+# ---- pg 定时备份（默认关闭；使用内置/外部 PG 时按集群实际 storageClass 与节点亲和启用）----
 pgBackup:
-  enabled: true
+  enabled: false
   schedule: "30 3 * * *"
   retention: 7                       # 保留最近 N 份
   image: postgres:16-alpine
@@ -89,13 +110,46 @@ pgBackup:
   pgDB: argus
   pgSecret: argus-pg                 # POSTGRES_PASSWORD 所在 Secret
   pgUser: argus
-  storageClass: local-path
+  storageClass: ""                   # 空 = 使用集群默认 StorageClass
   size: 5Gi
-  nodeSelector:
-    kubernetes.io/hostname: ubuntu-2404-k3s-master01
+  nodeSelector: {}
 
 # ---- 恢复演练（手动 Job：dump → 恢复进 scratch 库 → 行数对账 → 清理）----
 pgRestore:
   enabled: false       # 手动触发：helm upgrade --set pgRestore.enabled=true
   image: postgres:16-alpine
   drillDB: argus_drill # 演练库名（恢复目标，演练完 drop）
+
+# ---- Web 审查工作台前端（与后端一体化交付；自动注入 ARGUS_UPSTREAM）----
+frontend:
+  enabled: true
+  replicaCount: 1
+  image:
+    repository: ghcr.io/yi-nology/argus-frontend
+    tag: ""            # 缺省取 .Chart.AppVersion
+    pullPolicy: IfNotPresent
+  service:
+    type: ClusterIP
+    port: 80
+  resources:
+    requests: { cpu: 50m, memory: 64Mi }
+    limits: { cpu: 250m, memory: 256Mi }
+
+# ---- Ingress（自动关闭 SSE 缓冲并设置 300s 长连接超时）----
+ingress:
+  enabled: false
+  className: nginx
+  annotations: {}
+  hosts:
+    - host: argus.corp.example
+  tls: []
+
+# ---- 高可用与可观测 ----
+pdb:
+  enabled: false       # replicaCount >= 2 时推荐开启
+  minAvailable: 1
+
+serviceMonitor:
+  enabled: false       # 使用 kube-prometheus-stack 时开启
+  interval: 30s
+  additionalLabels: {}

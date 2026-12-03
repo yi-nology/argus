@@ -54,9 +54,16 @@ if [[ -n "${ARGUS_GITHUB_APP_ID:-}" && -n "${ARGUS_GITHUB_APP_PRIVATE_KEY:-}" ]]
   PLAT=1
 fi
 if [[ $PLAT -eq 1 ]]; then
-  ok "至少一项平台凭据已配置"
+  ok "至少一项平台凭据已通过环境变量配置"
 else
-  bad "无任何平台凭据（ARGUS_<PLATFORM>_TOKEN 或 GitHub App 三件套）"
+  warn "未通过环境变量配置平台凭据（支持零 env 冷启动，可在控制台「平台账户」热添加）"
+fi
+
+# 4b. 企业安全基线检查
+if [[ -n "${ARGUS_SECRETS_MASTER_KEY:-}" ]]; then
+  ok "已配置 ARGUS_SECRETS_MASTER_KEY（平台凭据 AES-256-GCM 静态加密已启用）"
+else
+  warn "未配置 ARGUS_SECRETS_MASTER_KEY：数据库中的平台令牌将以明文存储，生产强烈建议配置"
 fi
 
 # 5. LLM

@@ -33,6 +33,9 @@ CREATE TABLE IF NOT EXISTS `tasks` (
     `result_json`        LONGTEXT,
     `fail_reason`        LONGTEXT,
     `tokens_used`        INT           NOT NULL DEFAULT 0,
+    `reply_state`        VARCHAR(16)   NOT NULL DEFAULT '',
+    `silenced_floor`     INT           NOT NULL DEFAULT 0,
+    `silenced_cap`       INT           NOT NULL DEFAULT 0,
     `summary_comment_id` BIGINT        NOT NULL DEFAULT 0,
     `artifacts_json`     LONGTEXT,
     `debug_json`         LONGTEXT,
@@ -317,6 +320,24 @@ CREATE TABLE IF NOT EXISTS `side_effect_release_audits` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================
+-- control_plane_audits —— G11 控制面审计持久化（全动作旁路面）
+-- 结构化日志之外的可检索审计行（best-effort 写入，不阻断业务）；
+-- 查询面 GET /audit。与 side_effect_release_audits 的分工见 storage 注释。
+-- ============================================================
+CREATE TABLE IF NOT EXISTS `control_plane_audits` (
+    `tenant_id`   VARCHAR(64)  NOT NULL DEFAULT 'default',
+    `id`          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `action`      VARCHAR(64)  NOT NULL,
+    `detail`      TEXT,
+    `operator_fp` VARCHAR(16)  DEFAULT NULL,
+    `created_at`  DATETIME(3)  DEFAULT NULL,
+    PRIMARY KEY (`id`),
+    INDEX `idx_control_plane_audits_tenant` (`tenant_id`),
+    INDEX `idx_control_plane_audits_action` (`action`),
+    INDEX `idx_control_plane_audits_created` (`created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================================
 -- tenant_repos —— 仓库坐标 → 租户归属映射（#82/#103，多租户地基）
 -- webhook 入站无 Bearer，租户归属从坐标反查；无映射 = default 租户。
 -- 映射行由控制面 admin API 维护；一仓一租户（PK=坐标，登记即独占）。
@@ -456,3 +477,120 @@ CREATE TABLE IF NOT EXISTS `sessions` (
     INDEX `idx_sessions_user` (`user_id`),
     INDEX `idx_sessions_expires` (`expires_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 追平业界新增面（报告 §3.3 G4 / §4 D4）：出站订阅、出站投递账本、入站载荷留痕。
+CREATE TABLE IF NOT EXISTS `webhook_subscriptions` (
+    `tenant_id`   VARCHAR(64)  NOT NULL DEFAULT 'default',
+    `id`          VARCHAR(40)  NOT NULL,
+    `name`        VARCHAR(128) DEFAULT NULL,
+    `url`         VARCHAR(512) NOT NULL,
+    `secret`      VARCHAR(128) DEFAULT NULL,
+    `event_types` VARCHAR(255) NOT NULL DEFAULT '*',
+    `status`      VARCHAR(16)  NOT NULL DEFAULT 'active',
+    `created_by`  VARCHAR(64)  DEFAULT NULL,
+    `created_at`  DATETIME(3)  DEFAULT NULL,
+    `updated_at`  DATETIME(3)  DEFAULT NULL,
+    PRIMARY KEY (`id`),
+    INDEX `idx_webhook_subs_tenant` (`tenant_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `webhook_out_deliveries` (
+    `tenant_id`       VARCHAR(64)  NOT NULL DEFAULT 'default',
+    `id`              VARCHAR(40)  NOT NULL,
+    `subscription_id` VARCHAR(40)  DEFAULT NULL,
+    `event_key`       VARCHAR(128) NOT NULL,
+    `event_type`      VARCHAR(48)  DEFAULT NULL,
+    `payload`         TEXT         DEFAULT NULL,
+    `status`          VARCHAR(16)  NOT NULL DEFAULT 'pending',
+    `attempts`        INT          NOT NULL DEFAULT 0,
+    `next_at`         DATETIME(3)  DEFAULT NULL,
+    `last_error`      VARCHAR(512) DEFAULT NULL,
+    `created_at`      DATETIME(3)  DEFAULT NULL,
+    `updated_at`      DATETIME(3)  DEFAULT NULL,
+    PRIMARY KEY (`id`),
+    UNIQUE INDEX `idx_out_delivery` (`event_key`),
+    INDEX `idx_webhook_out_sub` (`subscription_id`),
+    INDEX `idx_webhook_out_next` (`next_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `webhook_inbound_payloads` (
+    `tenant_id`    VARCHAR(64)  NOT NULL DEFAULT 'default',
+    `id`           VARCHAR(40)  NOT NULL,
+    `platform`     VARCHAR(16)  DEFAULT NULL,
+    `event_id`     VARCHAR(128) DEFAULT NULL,
+    `event_type`   VARCHAR(48)  DEFAULT NULL,
+    `payload`      TEXT         DEFAULT NULL,
+    `signature_ok` TINYINT(1)   NOT NULL DEFAULT 0,
+    `task_id`      VARCHAR(40)  DEFAULT NULL,
+    `outcome`      VARCHAR(32)  DEFAULT NULL,
+    `reason`       VARCHAR(255) DEFAULT NULL,
+    `replay_of`    VARCHAR(40)  DEFAULT NULL,
+    `received_at`  DATETIME(3)  DEFAULT NULL,
+    PRIMARY KEY (`id`),
+    INDEX `idx_webhook_in_tenant` (`tenant_id`),
+    INDEX `idx_webhook_in_platform` (`platform`),
+    INDEX `idx_webhook_in_event` (`event_id`),
+    INDEX `idx_webhook_in_task` (`task_id`),
+    INDEX `idx_webhook_in_recv` (`received_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================================
+-- platform_accounts —— 平台账户（v8.11.0 管理面；v9.7.0 起实例级）：
+-- git 托管平台的实例地址与凭据配置。凭据 write-only（读接口只回 has_* 布尔）。
+-- tenant_id 列保留为历史命名空间：canonical 行恒为 'default'，其它租户行
+-- 不生效（回滚兼容）；存储层显式 WHERE tenant_id='default'。
+-- ============================================================
+CREATE TABLE IF NOT EXISTS `platform_accounts` (
+    `tenant_id`         VARCHAR(64)   NOT NULL DEFAULT 'default',
+    `key`               VARCHAR(32)   NOT NULL,
+    `name`              VARCHAR(128)  NOT NULL,
+    `type`              VARCHAR(32)   NOT NULL,
+    `base_url`          VARCHAR(255)  DEFAULT NULL,
+    `token`             VARCHAR(512)  DEFAULT NULL,
+    `write_token`       VARCHAR(512)  DEFAULT NULL,
+    `secret`            VARCHAR(255)  DEFAULT NULL,
+    `token_style`       VARCHAR(16)   DEFAULT NULL,
+    `skip_tls`          TINYINT(1)    NOT NULL DEFAULT 0,
+    `is_default`        TINYINT(1)    NOT NULL DEFAULT 0,
+    `last_test_at`      DATETIME(3)   DEFAULT NULL,
+    `last_test_result`  VARCHAR(255)  DEFAULT NULL,
+    `updated_by`        VARCHAR(64)   DEFAULT NULL,
+    `updated_at`        DATETIME(3)   DEFAULT NULL,
+    PRIMARY KEY (`tenant_id`, `key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================================
+-- tenant_platform_overrides —— 租户平台准入开关（v9.7.0）：缺行 = 走启用
+-- 基线默认；profile 配了凭据的平台强制启用（不受本表约束）。
+-- ============================================================
+CREATE TABLE IF NOT EXISTS `tenant_platform_overrides` (
+    `tenant_id`    VARCHAR(64) NOT NULL DEFAULT 'default',
+    `platform_key` VARCHAR(32) NOT NULL,
+    `enabled`      TINYINT(1)  NOT NULL DEFAULT 0,
+    `updated_by`   VARCHAR(64) DEFAULT NULL,
+    `updated_at`   DATETIME(3) DEFAULT NULL,
+    PRIMARY KEY (`tenant_id`, `platform_key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================================
+-- platform_enable_baseline —— 平台启用基线快照（v9.7.0，实例级单行）：
+-- 升级/首启时刻"已装配"平台集合——已装配默认开、之后新增平台默认关。
+-- ============================================================
+CREATE TABLE IF NOT EXISTS `platform_enable_baseline` (
+    `id`             INT          NOT NULL,
+    `platforms_json` TEXT         NOT NULL,
+    `captured_at`    DATETIME(3)  DEFAULT NULL,
+    PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================================
+-- plugin_overrides — /agents 能力开关覆盖层（装配 ∧ 覆盖叠加生效）
+-- ============================================================
+CREATE TABLE IF NOT EXISTS `plugin_overrides` (
+    `plugin_name` VARCHAR(128) NOT NULL,
+    `enabled`     TINYINT(1)   NOT NULL,
+    `note`        VARCHAR(255) DEFAULT NULL,
+    `updated_by`  VARCHAR(128) DEFAULT NULL,
+    `updated_at`  DATETIME     DEFAULT NULL,
+    PRIMARY KEY (`plugin_name`)
+);

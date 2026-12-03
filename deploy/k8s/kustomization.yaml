@@ -14,5 +14,5 @@ resources:
   # - 07-ingress.yaml.example  # 可选，按需启用后取消注释
 
 images:
-  - name: argus
-    newTag: v9.2.0          # 推 Harbor 后改为 harbor.example.com/enjoydream/argus:v9.2.0
+  - name: ghcr.io/yi-nology/argus
+    newTag: v9.8.0
