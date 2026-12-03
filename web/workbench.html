@@ -76,11 +76,14 @@ cd argus-frontend &amp;&amp; npm install &amp;&amp; npm run dev
 <h2>技术栈</h2>
 <div class="grid g4">
   <div class="card"><h3>TypeScript 5.9</h3><p>strict 模式 · 五道 CI 门禁</p></div>
-  <div class="card"><h3>Umi 4</h3><p>React 19 · 路由级代码分割</p></div>
-  <div class="card"><h3>Ant Design 6</h3><p>token 单源 · 明亮企业风 · 暗色随系统</p></div>
-  <div class="card"><h3>Ant Design X</h3><p>Bubble / Sender / ThoughtChain</p></div>
+  <div class="card"><h3>React 19 + Umi 4</h3><p>配置式路由 · 完整治理与审计日志面</p></div>
+  <div class="card"><h3>Ant Design 6</h3><p>设计 Token 单源 · 浅色 / 深色 / 跟随系统切换</p></div>
+  <div class="card"><h3>Ant Design X</h3><p>流式 SSE 问答 · 语法高亮 · Mermaid 动态换肤</p></div>
 </div>
 
+<pre><code># 一体化容器部署（后端 + Web 工作台 + 可选 PostgreSQL）
+cd deploy/docker-compose &amp;&amp; cp .env.example .env &amp;&amp; docker compose up -d
+# Web 控制台：http://127.0.0.1:8080 · 支持本地账号、RBAC 权限隔离与企业 OIDC/GitLab SSO</code></pre>
   </main>
   <footer>
     <div class="footer-inner">

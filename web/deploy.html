@@ -33,26 +33,27 @@
   <p class="lead">单机 compose 起步，Helm 上 HA，裸 K8s 可控到底。发布二进制带 checksums 与 SBOM。</p>
 </div>
 
-<h2>docker-compose（单机）</h2>
+<h2>docker-compose（一体化单机：后端 + Web 控制台 + 可选 PG）</h2>
 <pre><code>git clone https://github.com/yi-nology/argus.git &amp;&amp; cd argus/deploy/docker-compose
 cp .env.example .env &amp;&amp; chmod 600 .env
 docker compose up -d
-curl http://127.0.0.1:8899/healthz   # API
-open http://127.0.0.1:8080           # 工作台</code></pre>
+curl http://127.0.0.1:8899/readyz    # API 就绪探针
+open http://127.0.0.1:8080           # Web 工作台</code></pre>
 
-<h2>Helm（K8s HA）</h2>
+<h2>Helm（K8s 生产交付：后端 + 前端 + Ingress/PDB/ServiceMonitor）</h2>
 <pre><code>cd deploy/helm
 helm lint argus
 helm install argus argus -n argus --create-namespace</code></pre>
-<p style="color:var(--text-2);font-size:13.5px">缺省拓扑：双副本 RollingUpdate（maxUnavailable=0）· PostgreSQL + PVC · Migration Job 先行 · 备份 Cron + 恢复演练 Job。</p>
+<p style="color:var(--text-2);font-size:13.5px">缺省拓扑：非 root 安全基线 · 后端 + 参数化前端 Nginx（自动解析 Release Service 名）· Migration Job 先行 · 可选 Ingress（TLS + SSE 关缓冲）、PDB、ServiceMonitor 与 PG 备份。</p>
 
 <h2>发布二进制</h2>
-<pre><code>scripts/release.sh v9.2.0
+<pre><code>scripts/release.sh v9.8.0
 # → argus_linux_amd64 / argus_linux_arm64 + checksums.txt + sbom.json</code></pre>
-<p style="color:var(--text-2);font-size:13.5px">GHCR 镜像 <code>ghcr.io/yi-nology/argus</code> · <a href="https://github.com/yi-nology/argus/releases">Releases</a> 下载校验。</p>
+<p style="color:var(--text-2);font-size:13.5px">GHCR 镜像 <code>ghcr.io/yi-nology/argus</code> &amp; <code>ghcr.io/yi-nology/argus-frontend</code> · <a href="https://github.com/yi-nology/argus/releases">Releases</a> 下载校验。</p>
 
-<h2>部署后自检</h2>
-<pre><code>scripts/preflight.sh --live</code></pre>
+<h2>部署前 / 部署后自检</h2>
+<pre><code>argus doctor          # 内置一键环境/数据库/加密/SSRF 自检
+scripts/preflight.sh --live</code></pre>
 <blockquote>验收清单见 argus-service/docs/delivery/ACCEPTANCE-CHECKLIST.md；能力边界见 CAPABILITY-MATRIX.md。</blockquote>
 
 <div class="hero-actions">
