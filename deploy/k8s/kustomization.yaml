@@ -15,4 +15,4 @@ resources:
 
 images:
   - name: ghcr.io/yi-nology/argus
-    newTag: v9.8.0
+    newTag: v9.9.0

@@ -14,7 +14,7 @@
 
 services:
   argus:
-    image: ${ARGUS_IMAGE:-ghcr.io/yi-nology/argus:v9.8.0}
+    image: ${ARGUS_IMAGE:-ghcr.io/yi-nology/argus:v9.9.0}
     build:
       # 从源码构建（可选）：argus-service 与本仓同级 checkout（与 scripts/release.sh
       # 的 ARGUS_SERVICE_DIR 约定一致，路径可用该环境变量覆盖）。缺省直接拉 GHCR
@@ -50,7 +50,7 @@ services:
 
   # ---- frontend：审查工作台（静态 SPA + 参数化 /api 反代）----
   frontend:
-    image: ${ARGUS_FRONTEND_IMAGE:-ghcr.io/yi-nology/argus-frontend:v9.8.0}
+    image: ${ARGUS_FRONTEND_IMAGE:-ghcr.io/yi-nology/argus-frontend:v9.9.0}
     container_name: argus-frontend
     restart: unless-stopped
     depends_on:

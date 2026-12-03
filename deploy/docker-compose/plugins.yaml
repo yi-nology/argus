@@ -40,32 +40,29 @@ agents:
     cost: heavy
     timeout: 120s
 
-  # ---- remote：OCR（open-code-review）经 ocrshim MCP 通道（推荐主路径）----
-  # ocrshim（`argus ocrshim`）为 argus 同主机 sidecar：收 payload.workcopy_dir 后在
-  # 目录内执行 OCR 并归一化 findings；OCR 的 LLM 凭证配在 ocrshim 侧
-  # （OCRSHIM_OCR_ENV），不再透传进 argus 进程。
+  # ---- cli：OCR（alibaba/open-code-review v1.14.8，镜像默认内置 /opt/argus/bin/ocr）----
+  # adapter_cli 自动补全浅克隆 merge-base、注入 --from/--to/--background/--max-tokens-budget，
+  # 并在白名单授权 OCR_LLM_* 且未单独配置时自动桥接 OPENAI_*（自动设 OCR_LLM_PROTOCOL=openai）。
   - name: ocr
+    kind: cli
+    version: 1.14.8
+    skills: [code-review]
+    needs: [working-copy]
+    cmd: ["/opt/argus/bin/ocr", "review", "--format", "json", "--audience", "agent", "--concurrency", "2"]
+    env: [HOME, OCR_HOME, OCR_LLM_URL, OCR_LLM_TOKEN, OCR_LLM_MODEL, OCR_LLM_PROTOCOL, OCR_LLM_TIMEOUT, OCR_LANGUAGE]
+    mode: full
+    cost: heavy
+    timeout: 600s
+    enabled: true
+
+  # ---- remote：OCR 经 ocrshim MCP sidecar 通道（可选，默认关闭）----
+  - name: ocr-mcp
     kind: remote
     protocol: mcp
     skills: [code-review]
-    needs: [working-copy]               # argus 备工作副本，目录经 payload 下发
-    endpoint: "http://ocrshim:8090/mcp" # compose 服务名互通；工作副本卷须与 argus 共享
-    tool: review
-    cost: heavy
-    timeout: 300s                       # 须 < ocrshim -timeout（shim 侧硬上限 10m）
-    enabled: true                       # 本文件随 compose 部署（sidecar 在场）；镜像默认的 plugins.example.yaml 是关闭的
-    # 可选鉴权：.env 里设 OCRSHIM_TOKEN=<随机串>（env_file 已注入 ocrshim 容器，
-    # shim 侧读到即自动启用 Bearer 门），再取消下一行注释配对 argus 侧。
-    # compose 跨容器 endpoint 不在 loopback 上，建议开启：
-    # auth_token_env: OCRSHIM_TOKEN
-
-  # ---- cli：OCR 回退通道（默认关闭；上游 v1.12+ 无 diff 子命令，见 example 注释）----
-  - name: ocr-cli
-    kind: cli
-    skills: [code-review]
     needs: [working-copy]
-    cmd: ["/opt/argus/bin/ocr", "review", "--format", "json"]
-    mode: full
+    endpoint: "http://ocrshim:8090/mcp"
+    tool: review
     cost: heavy
     timeout: 300s
     enabled: false
