@@ -7,7 +7,7 @@ type: application
 # 门禁对账）；本仓是交付副本，发版时随其同步——历史教训是两处脱节后 Chart 滞留
 # 旧版本号，部署拉错镜像。
 version: 9.9.0
-appVersion: "v9.9.0"
+appVersion: "v9.10.0"
 kubeVersion: ">=1.26.0"
 annotations:
   argus.yi-nology/spec: "docs/ops/deploy-production.md"

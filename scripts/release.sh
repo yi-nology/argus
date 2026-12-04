@@ -2,7 +2,7 @@
 # release.sh —— 从 argus-service 构建发布二进制（linux amd64/arm64）。
 #
 # 用法：
-#   scripts/release.sh v9.9.0 [out-dir]
+#   scripts/release.sh v9.10.0 [out-dir]
 # 前置：
 #   git clone git@github.com:yi-nology/argus-service.git ../argus-service
 #   （或设 ARGUS_SERVICE_DIR）

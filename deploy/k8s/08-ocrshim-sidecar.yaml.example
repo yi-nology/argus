@@ -30,7 +30,7 @@
 #
 # ---- 以下块粘贴到 04-deployment.yaml 的 containers: 列表尾部 ----
         - name: ocrshim
-          image: ghcr.io/yi-nology/argus:v9.9.0  # 单二进制（/app/argus + argv0 兼容 symlink）
+          image: ghcr.io/yi-nology/argus:v9.10.0  # 单二进制（/app/argus + argv0 兼容 symlink）
           imagePullPolicy: IfNotPresent
           args:
             - "ocrshim"
