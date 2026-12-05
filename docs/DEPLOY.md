@@ -1,16 +1,16 @@
 # Argus 部署指引
 
 三种形态：**docker-compose**（单机）· **Helm Chart**（K8s HA）· **裸 K8s 清单**。
-版本以 `helm/argus/Chart.yaml` 的 `appVersion` 为准（当前 v9.10.0）。
+版本以 `helm/argus/Chart.yaml` 的 `appVersion` 为准（当前 v10.0.0）。
 
 ## 0. 发布二进制 / 镜像
 
 ```bash
 # 二进制（linux amd64 + arm64 + checksums + SBOM）
-scripts/release.sh v9.10.0
+scripts/release.sh v10.0.0
 
 # 镜像（在 argus-service 仓构建）
-cd ../argus-service && docker build -t argus:v9.10.0 .
+cd ../argus-service && docker build -t argus:v10.0.0 .
 ```
 
 GHCR：`ghcr.io/yi-nology/argus`（CI tag 推送）。

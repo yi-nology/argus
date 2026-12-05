@@ -47,7 +47,7 @@ helm install argus argus -n argus --create-namespace</code></pre>
 <p style="color:var(--text-2);font-size:13.5px">缺省拓扑：非 root 安全基线 · 后端 + 参数化前端 Nginx（自动解析 Release Service 名）· Migration Job 先行 · 可选 Ingress（TLS + SSE 关缓冲）、PDB、ServiceMonitor 与 PG 备份。</p>
 
 <h2>发布二进制</h2>
-<pre><code>scripts/release.sh v9.10.0
+<pre><code>scripts/release.sh v10.0.0
 # → argus_linux_amd64 / argus_linux_arm64 + checksums.txt + sbom.json</code></pre>
 <p style="color:var(--text-2);font-size:13.5px">GHCR 镜像 <code>ghcr.io/yi-nology/argus</code> &amp; <code>ghcr.io/yi-nology/argus-frontend</code> · <a href="https://github.com/yi-nology/argus/releases">Releases</a> 下载校验。</p>
 

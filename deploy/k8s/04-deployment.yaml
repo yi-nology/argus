@@ -41,7 +41,7 @@ spec:
         fsGroup: 1000
       containers:
         - name: argus
-          image: ghcr.io/yi-nology/argus:v9.10.0
+          image: ghcr.io/yi-nology/argus:v10.0.0
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
