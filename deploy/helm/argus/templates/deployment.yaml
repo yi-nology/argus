@@ -58,11 +58,16 @@ spec:
              不迁移——开启 migrationJob 且用户未在 config 显式设置时自动注入
              verify（K8s env 后者覆盖前者，显式手配优先）。 */}}
         {{- $injectVerify := and .Values.migrationJob.enabled (not (hasKey .Values.config "ARGUS_MIGRATE_MODE")) }}
-        {{- if or .Values.config $injectVerify }}
+        {{- $injectArchify := and .Values.archify.enabled (not (hasKey .Values.config "ARGUS_ARCHIFY_URL")) }}
+        {{- if or .Values.config $injectVerify $injectArchify }}
         env:
         {{- if $injectVerify }}
         - name: ARGUS_MIGRATE_MODE
           value: "verify"
+        {{- end }}
+        {{- if $injectArchify }}
+        - name: ARGUS_ARCHIFY_URL
+          value: "http://{{ include "argus.fullname" . }}-archify:{{ .Values.archify.service.port }}"
         {{- end }}
         {{- range $k, $v := .Values.config }}
         - name: {{ $k }}

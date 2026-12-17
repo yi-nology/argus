@@ -33,6 +33,7 @@ services:
       - ARGUS_ADDR=:8899
       - ARGUS_WORK_ROOT=/data/work
       - ARGUS_OCR_HISTORY_DIR=/data/ocr-history
+      - ARGUS_ARCHIFY_URL=${ARGUS_ARCHIFY_URL:-http://archify:3100}
     volumes:
       - ./data:/data
       - ./plugins.yaml:/app/plugins.yaml:ro
@@ -65,6 +66,36 @@ services:
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:80/"]
       interval: 30s
+      timeout: 3s
+      retries: 3
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "3"
+
+  # ---- archify：可选无状态架构图/渲染容器（仅内网 expose:3100，不暴露宿主端口）----
+  # 启用方式：docker compose --profile archify up -d
+  # 未启用 profile 时 argus 连接失败自动 fail-open 降级内置视图，不阻断审查。
+  archify:
+    image: ${ARGUS_ARCHIFY_IMAGE:-ghcr.io/yi-nology/argus-archify:v10.0.0}
+    build:
+      context: ${ARGUS_SERVICE_DIR:-../../../argus-service}
+      dockerfile: deploy/archify/Dockerfile
+    container_name: argus-archify
+    profiles: ["archify"]
+    restart: unless-stopped
+    mem_limit: 512m
+    cpus: 1.0
+    expose:
+      - "3100"
+    environment:
+      - ARCHIFY_HOST=0.0.0.0
+      - ARCHIFY_PORT=3100
+      - ARCHIFY_MAX_CONCURRENCY=4
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3100/healthz"]
+      interval: 15s
       timeout: 3s
       retries: 3
     logging:

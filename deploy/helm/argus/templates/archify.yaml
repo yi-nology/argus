@@ -1,0 +1,84 @@
+{{- if .Values.archify.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "argus.fullname" . }}-archify
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "argus.labels" . | nindent 4 }}
+    app.kubernetes.io/component: archify
+spec:
+  replicas: {{ .Values.archify.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "argus.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: archify
+  template:
+    metadata:
+      labels:
+        {{- include "argus.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: archify
+    spec:
+      {{- with .Values.podSecurityContext }}
+      securityContext:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+      - name: archify
+        {{- with .Values.securityContext }}
+        securityContext:
+          {{- toYaml . | nindent 10 }}
+        {{- end }}
+        image: "{{ .Values.archify.image.repository }}:{{ .Values.archify.image.tag | default .Chart.AppVersion }}"
+        imagePullPolicy: {{ .Values.archify.image.pullPolicy }}
+        env:
+        - name: ARCHIFY_HOST
+          value: "0.0.0.0"
+        - name: ARCHIFY_PORT
+          value: {{ .Values.archify.service.port | quote }}
+        - name: ARCHIFY_MAX_CONCURRENCY
+          value: {{ .Values.archify.maxConcurrency | default 4 | quote }}
+        ports:
+        - containerPort: {{ .Values.archify.service.port }}
+          name: http
+        resources:
+          {{- toYaml .Values.archify.resources | nindent 10 }}
+        readinessProbe:
+          httpGet:
+            path: /healthz
+            port: http
+          initialDelaySeconds: 3
+          periodSeconds: 10
+        livenessProbe:
+          httpGet:
+            path: /healthz
+            port: http
+          initialDelaySeconds: 10
+          periodSeconds: 30
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "argus.fullname" . }}-archify
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "argus.labels" . | nindent 4 }}
+    app.kubernetes.io/component: archify
+spec:
+  type: {{ .Values.archify.service.type }}
+  selector:
+    {{- include "argus.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: archify
+  ports:
+  - name: http
+    port: {{ .Values.archify.service.port }}
+    targetPort: http
+{{- end }}

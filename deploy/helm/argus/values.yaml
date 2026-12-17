@@ -135,6 +135,22 @@ frontend:
     requests: { cpu: 50m, memory: 64Mi }
     limits: { cpu: 250m, memory: 256Mi }
 
+# ---- 可选 Archify 无状态渲染与多语言结构诊断容器（默认关闭；开启后自动注入 ARGUS_ARCHIFY_URL）----
+archify:
+  enabled: false
+  replicaCount: 1
+  image:
+    repository: ghcr.io/yi-nology/argus-archify
+    tag: ""            # 缺省取 .Chart.AppVersion
+    pullPolicy: IfNotPresent
+  service:
+    type: ClusterIP
+    port: 3100
+  maxConcurrency: 4
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { cpu: "1", memory: 512Mi }
+
 # ---- Ingress（自动关闭 SSE 缓冲并设置 300s 长连接超时）----
 ingress:
   enabled: false
