@@ -82,6 +82,9 @@ fi
 if [[ "${ARGUS_FIX_PUSH:-}" == "confirm" ]]; then
   ok "FixPushMode=confirm（用户面两阶段）"
 fi
+if [[ -n "${ARGUS_ARCHIFY_URL:-}" ]]; then
+  ok "已配置可选 Archify 渲染容器: $ARGUS_ARCHIFY_URL"
+fi
 
 # 7. 数据库文件可写（SQLite 形态）
 if [[ -z "${ARGUS_DB_DSN:-}" || "${ARGUS_DB_DSN}" == *.db ]]; then
@@ -114,6 +117,15 @@ if [[ $LIVE -eq 1 ]]; then
       ok "GET /tasks（静态 token）→ 200"
     else
       bad "GET /tasks → $code"
+    fi
+  fi
+  if [[ -n "${ARGUS_ARCHIFY_URL:-}" ]]; then
+    arch_base="${ARGUS_ARCHIFY_URL%/}"
+    code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 3 "$arch_base/healthz" || echo 000)
+    if [[ "$code" == "200" ]]; then
+      ok "Archify $arch_base/healthz → 200"
+    else
+      warn "Archify $arch_base/healthz → $code（已自动 fail-open 降级至内置视图）"
     fi
   fi
 fi
