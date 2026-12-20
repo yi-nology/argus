@@ -38,7 +38,11 @@ for goarch in amd64 arm64; do
   cp bin/argus "$OUT/argus_linux_${goarch}"
 done
 
-( cd "$OUT" && sha256sum argus_linux_amd64 argus_linux_arm64 > checksums.txt )
+if command -v sha256sum >/dev/null 2>&1; then
+  ( cd "$OUT" && sha256sum argus_linux_amd64 argus_linux_arm64 > checksums.txt )
+else
+  ( cd "$OUT" && shasum -a 256 argus_linux_amd64 argus_linux_arm64 > checksums.txt )
+fi
 
 # SBOM（go modules 清单）
 {

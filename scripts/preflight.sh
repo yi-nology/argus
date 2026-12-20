@@ -73,10 +73,15 @@ else
   warn "OPENAI_* 未配置：审查/Q&A 将不可用"
 fi
 
-# 6. 修复环一致性
-if [[ -n "${ARGUS_FIX_PUSH:-}" && -z "${ARGUS_FIX_VERIFY_CMD:-}" ]]; then
-  bad "ARGUS_FIX_PUSH 已设但 ARGUS_FIX_VERIFY_CMD 为空（push 环依赖验证环）"
-elif [[ -n "${ARGUS_FIX_PUSH:-}" ]]; then
+# 6. 修复环一致性（对齐 config_normalize：仅非空且非 0/false 视为开启）
+FIX_PUSH_ENABLED=0
+case "${ARGUS_FIX_PUSH:-}" in
+  ""|"0"|"false") FIX_PUSH_ENABLED=0 ;;
+  *) FIX_PUSH_ENABLED=1 ;;
+esac
+if [[ $FIX_PUSH_ENABLED -eq 1 && -z "${ARGUS_FIX_VERIFY_CMD:-}" ]]; then
+  bad "ARGUS_FIX_PUSH 已开启但 ARGUS_FIX_VERIFY_CMD 为空（push 环依赖验证环）"
+elif [[ $FIX_PUSH_ENABLED -eq 1 ]]; then
   ok "修复推送环配置一致"
 fi
 if [[ "${ARGUS_FIX_PUSH:-}" == "confirm" ]]; then
@@ -100,8 +105,14 @@ fi
 # 8. live 探针
 if [[ $LIVE -eq 1 ]]; then
   ADDR="${ARGUS_ADDR:-:8899}"
-  ADDR="${ADDR#:}"
-  BASE="http://127.0.0.1:${ADDR}"
+  if [[ "$ADDR" == \[*\]:* ]]; then
+    PORT="${ADDR##*:}"
+  elif [[ "$ADDR" == *:* ]]; then
+    PORT="${ADDR##*:}"
+  else
+    PORT="$ADDR"
+  fi
+  BASE="http://127.0.0.1:${PORT}"
   for path in /healthz /readyz /version; do
     code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 3 "$BASE$path" || echo 000)
     if [[ "$code" == "200" ]]; then

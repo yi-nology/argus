@@ -55,4 +55,11 @@ spec:
         {{- end }}
         resources:
           {{- toYaml .Values.migrationJob.resources | nindent 10 }}
+        volumeMounts:
+        - name: data
+          mountPath: /data
+      volumes:
+      - name: data
+        persistentVolumeClaim:
+          claimName: {{ .Values.persistence.existingClaim | default (printf "%s-data" (include "argus.fullname" .)) }}
 {{- end }}
