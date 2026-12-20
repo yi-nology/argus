@@ -75,6 +75,7 @@ workDiskSize: 8Gi          # per-pod emptyDir（workcopy 瞬态，k8s43 形态�
 # 明面 env（ConfigMap）；敏感值一律走 existingSecret（勿写入 values）。
 config:
   ARGUS_ADDR: ":8899"
+  ARGUS_WORK_ROOT: "/data/work"
   ARGUS_ENSURE_WEBHOOK: "1"
   # ARGUS_PUBLIC_URL: http://<前门地址>
   # ARGUS_REPO_ALLOWLIST: ...

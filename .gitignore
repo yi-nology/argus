@@ -4,3 +4,4 @@ dist/
 .env
 deploy/docker-compose/.env
 deploy/docker-compose/data/
+deploy/docker-compose/pgdata/

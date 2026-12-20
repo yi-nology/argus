@@ -1,7 +1,7 @@
 # Argus 部署指引
 
 三种形态：**docker-compose**（单机）· **Helm Chart**（K8s HA）· **裸 K8s 清单**。
-版本以 `helm/argus/Chart.yaml` 的 `appVersion` 为准（当前 v10.0.0）。
+版本以 `deploy/helm/argus/Chart.yaml` 的 `appVersion` 为准。
 
 ## 0. 发布二进制 / 镜像
 
@@ -42,9 +42,9 @@ helm install argus argus -n argus --create-namespace -f my-values.yaml
 
 拓扑（缺省）：
 
-- 双副本 RollingUpdate（maxUnavailable=0）
-- PostgreSQL + PVC（memory/knowledge/ocr-home 共享）+ per-pod work 盘
-- Migration Job 先行（`ARGUS_MIGRATE_MODE=job`）；readiness=/readyz · liveness=/healthz
+- 单副本 RollingUpdate（maxUnavailable=0，兼容 ReadWriteOnce PVC；多副本切换 RWX 存储类后可将 `replicaCount` 调至 ≥2）
+- 外部数据库（PostgreSQL/MySQL，经 `existingSecret` 提供 `ARGUS_DB_DSN`）+ PVC（memory/knowledge/ocr-home 共享）+ per-pod work 盘
+- Migration Job 先行（`ARGUS_MIGRATE_MODE=job`，挂载同一 `data` PVC）；readiness=/readyz · liveness=/healthz
 - pg-backup CronJob + pg-restore 演练 Job
 
 关键 values：
@@ -52,9 +52,9 @@ helm install argus argus -n argus --create-namespace -f my-values.yaml
 | 键 | 缺省 | 说明 |
 |---|---|---|
 | `image.repository` / `tag` | `argus` / AppVersion | 镜像 |
-| `replicaCount` | 2 | 副本 |
+| `replicaCount` | 1 | 副本（多副本配 RWX 存储与外部 PG/MySQL） |
 | `resources` | 500m/512Mi ~ 2/4Gi | 配额 |
-| `postgres.*` | 内置 | 或外接 DSN |
+| `existingSecret` | `argus-env` | 外部数据库 `ARGUS_DB_DSN` 及凭据 Secret |
 
 ## 3. 裸 K8s 清单
 
@@ -84,8 +84,7 @@ kubectl apply -f 06-service.yaml
 2. **hostPath 自建**：必须显式 `nodeSelector`（同上），且把数据备份进运维例行
    （节点损坏 = 数据损坏）。
 
-无状态副本（frontend/nginx）不适用本纪律；多副本 PostgreSQL 形态见
-`deploy/k8s/README-scaling.md`（网络库 + 共享卷，天然跨节点）。
+无状态副本（frontend/nginx）不适用本纪律；多副本外部 PostgreSQL/MySQL 形态直接改用 Helm Chart（网络库 + 共享卷，天然跨节点）。
 
 ## 4. 部署后自检
 
@@ -97,7 +96,7 @@ scripts/preflight.sh --live
 
 ## 5. 升级 / 回滚
 
-- **镜像换版**：改 image tag → rolling；**先跑 Migration Job**（破坏性 DDL 先行）。
+- **镜像换版**：改 image tag 后执行升级；Helm 形态先由 pre-upgrade hook 跑 Migration Job（裸 K8s 清单下 RWO SQLite PVC 采用 `Recreate` 策略，升级前请手动备份 `argus.db`）。
 - **二进制**：停机替换；SQLite 先备份 `data/argus.db`。
 - **远端已发生的 commit/merge 无法用镜像回滚撤销**（只能平台 revert）。
 

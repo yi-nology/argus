@@ -35,14 +35,15 @@ jobs:
       - name: Build release binaries
         env:
           ARGUS_SERVICE_DIR: ${{ github.workspace }}/argus-service
+          VERSION: ${{ github.event.inputs.version || github.ref_name }}
         run: |
           chmod +x scripts/release.sh
-          VERSION="${GITHUB_REF_NAME:-${{ github.event.inputs.version }}}"
           ./scripts/release.sh "$VERSION" dist
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v3
         with:
+          tag_name: ${{ github.event.inputs.version || github.ref_name }}
           files: |
             dist/argus_linux_amd64
             dist/argus_linux_arm64
